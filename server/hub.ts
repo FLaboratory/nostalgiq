@@ -251,42 +251,56 @@ export function attachHub(io: Server, catalog: Playlist[], { publicUrl, trustPro
       countAttempt();
       throw new GameError(t("Diesen Raum gibt es nicht."));
     };
-    const requireNoSeat = () => {
-      if (seat || watching) throw new GameError(t("Du bist schon in einem Raum."));
+    const giveUpSeat = () => {
+      if (!seat) return;
+      const { room, player } = seat;
+      seat = null;
+      sockets.delete(player.id);
+      room.removePlayer(player.id);
+    };
+    /** Wer von der Startseite kommt, weiß nichts von einem Platz auf dieser Verbindung: Die Antwort darauf ging verloren. */
+    const startOver = () => {
+      giveUpSeat();
+      if (!watching) return;
+      sockets.delete(watching.screen.id);
+      watching.room.setScreenConnected(watching.screen, false);
+      watching = null;
     };
 
     socket.emit("config", { hostPassword: hosts.length > 0 } satisfies ServerConfig);
     on("time", () => ({ time: serverNow() }));
     on("create", (raw) => {
-      requireNoSeat();
       const name = parseName(raw.name);
       countAttempt();
       const password = asString(raw.password ?? "", 200);
       const host = hosts.filter((h) => samePassword(password, h.password))[0];
       if (hosts.length && !host) throw new GameError(t("Das Host-Passwort stimmt nicht."));
+      startOver();
       const room = createRoom();
       if (host) console.log(`Raum erstellt mit dem Zugang: ${host.name}`);
       return sit(room, room.addPlayer(name));
     });
     on("join", (raw) => {
-      requireNoSeat();
       const name = parseName(raw.name);
       const room = findRoom(raw);
+      startOver();
       return sit(room, room.addPlayer(name));
     });
     on("rejoin", (raw) => {
-      requireNoSeat();
       const token = asString(raw.token, 100);
       const room = rooms.get(asString(raw.code, 20));
       const player = room && [...room.players.values()].find((p) => p.token === token);
-      if (player) return sit(room, player);
+      if (player) {
+        if (seat?.player !== player) startOver();
+        return sit(room, player);
+      }
       countAttempt();
       return { gone: true };
     });
     on("watch", (raw) => {
-      requireNoSeat();
       const token = asString(raw.token ?? "", 100);
       const room = findRoom(raw);
+      startOver();
       const screen = [...room.screens.values()].find((s) => s.token === token) ?? room.addScreen();
       watching = { room, screen };
       takeOver(screen.id);
@@ -294,11 +308,7 @@ export function attachHub(io: Server, catalog: Playlist[], { publicUrl, trustPro
       socket.emit("state", room.stateFor(screen.id));
       return { code: room.code, token: screen.token, lists: [], publicUrl: publicUrl() } satisfies Session;
     });
-    onSeat("leave", ({ room, player }) => {
-      seat = null;
-      sockets.delete(player.id);
-      room.removePlayer(player.id);
-    });
+    onSeat("leave", giveUpSeat);
 
     onSeat("settings", ({ room, player }, raw) => room.updateSettings(player.id, parseSettings(raw)));
     onSeat("ready", ({ room, player }, raw) => room.setReady(player.id, raw.ready === true));

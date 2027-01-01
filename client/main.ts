@@ -52,12 +52,12 @@ let shownRound = 0;
 let seated = false;
 let queued: (() => void)[] = [];
 
-async function request<T = object>(event: string, payload: object = {}): Promise<T | null> {
+async function request<T = object>(event: string, payload: object = {}, timeout = 5000): Promise<T | null> {
   if (!socket.connected) {
     toast(t("Keine Verbindung zum Server."));
     return null;
   }
-  const reply = (await socket.timeout(5000).emitWithAck(event, payload).catch(() => null)) as Reply<T> | null;
+  const reply = (await socket.timeout(timeout).emitWithAck(event, payload).catch(() => null)) as Reply<T> | null;
   if (reply?.ok) return reply;
   toast(reply?.error ?? t("Der Server antwortet nicht."));
   return null;
@@ -235,7 +235,9 @@ document.addEventListener("visibilitychange", () => keepAwake(inGame()));
 
 // --- Start und Lobby ---------------------------------------------------------------
 
-input("name").value = localStorage.getItem("nostalgiq-name") ?? "";
+/** Host und Mitspieler merkt sich das Gerät getrennt: In einem Einladungslink soll nicht der Name des Hosts stehen. */
+const nameKey = (joining: boolean) => (joining ? "nostalgiq-guest" : "nostalgiq-name");
+input("name").value = localStorage.getItem(nameKey(params.has("raum"))) ?? "";
 input("code").value = params.get("raum") ?? "";
 let needsPassword = false;
 function labelJoin(): void {
@@ -260,16 +262,23 @@ socket.on("config", (config: ServerConfig) => {
   labelJoin();
 });
 
+/** Die Antwort enthält alle Songlisten, das dauert in einem langsamen Netz. */
+const JOIN_TIMEOUT = 20_000;
 $("home-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  // Ein zweiter Tipp, bevor die Antwort da ist, würde noch einen Raum anlegen.
+  const join = $<HTMLButtonElement>("join");
+  if (join.disabled) return;
   const name = input("name").value;
   const code = input("code").value.trim();
-  if (!tv) localStorage.setItem("nostalgiq-name", name);
+  if (!tv) localStorage.setItem(nameKey(code !== ""), name);
+  join.disabled = true;
   const next = await (tv
-    ? request<Session>("watch", { code, token: localStorage.getItem(storageKey(code.toUpperCase())) ?? "" })
+    ? request<Session>("watch", { code, token: localStorage.getItem(storageKey(code.toUpperCase())) ?? "" }, JOIN_TIMEOUT)
     : code
-    ? request<Session>("join", { name, code })
-    : request<Session>("create", { name, password: input("host-password").value }));
+    ? request<Session>("join", { name, code }, JOIN_TIMEOUT)
+    : request<Session>("create", { name, password: input("host-password").value }, JOIN_TIMEOUT));
+  join.disabled = false;
   if (!next) return;
   input("host-password").value = "";
   enter(next);

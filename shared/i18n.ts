@@ -137,7 +137,6 @@ export const EN = {
   "Zu viele Anfragen.": "Too many requests.",
   "Interner Fehler.": "Internal error.",
   "Diesen Raum gibt es nicht.": "This room does not exist.",
-  "Du bist schon in einem Raum.": "You are already in a room.",
   "Das Host-Passwort stimmt nicht.": "The host password is wrong.",
   "Der Raum ist voll.": "The room is full.",
   "Dieser Name ist schon vergeben.": "This name is already taken.",
