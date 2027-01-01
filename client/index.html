@@ -110,6 +110,9 @@
                 <option value="chorus">Refrain, wenn bekannt</option>
               </select>
             </label>
+            <div class="checks">
+              <label><input id="awards-on" type="checkbox" /> Auszeichnungen am Ende</label>
+            </div>
             <strong>Jahrzehnte</strong>
             <div class="checks" id="decades" role="group" aria-label="Jahrzehnte">
               <label><input type="checkbox" value="1950" /> bis 1959</label>
@@ -153,6 +156,7 @@
         <ul id="answers" aria-label="Antworten"></ul>
         <p id="reveal-hint" class="hint"></p>
         <button id="next" class="big" type="button"></button>
+        <button id="pause" class="big quiet" type="button">Pause für alle</button>
       </section>
 
       <button id="abort" class="plain" type="button" hidden>Runde abbrechen</button>
@@ -160,6 +164,7 @@
       <section data-for="finished">
         <h2>Siegerehrung</h2>
         <ol id="ranking"></ol>
+        <ul id="awards" aria-label="Auszeichnungen"></ul>
         <button id="again" class="big" type="button">Nochmal spielen</button>
         <p id="finished-hint" class="hint"></p>
       </section>
@@ -168,7 +173,7 @@
     <label id="volume-row">Lautstärke <input id="volume" type="range" min="0" max="100" value="80" /></label>
 
     <footer>
-      <a id="source" download>Quellcode</a>, nur für
+      <a href="https://github.com/FLaboratory/NostalgIQ" rel="noopener noreferrer" target="_blank">Quellcode</a>, nur für
       <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" rel="noopener" target="_blank">nicht kommerzielle Nutzung</a>
       <a id="licences" href="/lizenzen.txt" rel="noopener" target="_blank">Lizenzen</a>
     </footer>

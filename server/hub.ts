@@ -10,6 +10,8 @@ import { addressGroup } from "./security.ts";
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_ROOMS = 500;
 const EMPTY_ROOM_MS = 5 * 60_000;
+/** In einer Pause schlafen auch mal alle Handys ein. */
+const PAUSED_ROOM_MS = 60 * 60_000;
 /** Neue Räume und Fehlversuche beim Beitreten je Adresse und Minute */
 const ATTEMPTS_PER_MINUTE = 30;
 const MESSAGES_PER_SECOND = 50;
@@ -64,6 +66,7 @@ export function parseSettings(raw: Raw): Settings {
     audio: oneOf(raw.audio, ["all", "tvs", "host"] as const),
     scoring: oneOf(raw.scoring, ["speed", "best", "all"] as const),
     start: oneOf(raw.start, ["random", "fixed", "chorus"] as const),
+    awards: oneOf(raw.awards, [true, false] as const),
   };
 }
 
@@ -127,7 +130,7 @@ export function attachHub(io: Server, catalog: Playlist[], { publicUrl, trustPro
     for (const [code, room] of rooms) {
       room.sweep();
       const empty = room.emptySince();
-      if (empty !== null && serverNow() - empty > EMPTY_ROOM_MS) {
+      if (empty !== null && serverNow() - empty > (room.paused ? PAUSED_ROOM_MS : EMPTY_ROOM_MS)) {
         room.close();
         rooms.delete(code);
       }
@@ -315,6 +318,7 @@ export function attachHub(io: Server, catalog: Playlist[], { publicUrl, trustPro
     onSeat("start", ({ room, player }) => room.start(player.id));
     onSeat("skipWait", ({ room, player }) => room.skipWait(player.id));
     onSeat("next", ({ room, player }) => room.next(player.id));
+    onSeat("pause", ({ room, player }) => room.pause(player.id));
     onSeat("abort", ({ room, player }) => room.abort(player.id));
     onSeat("again", ({ room, player }) => room.again(player.id));
     onSeat("vote", ({ room, player }, raw) =>

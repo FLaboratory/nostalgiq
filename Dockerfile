@@ -4,8 +4,6 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-ARG SOURCE_URL
-ENV SOURCE_URL=$SOURCE_URL
 RUN node lists.mjs && npm run build
 
 FROM node:22-alpine

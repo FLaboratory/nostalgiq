@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import {
+  type Award,
   DECADES,
   decadeOf,
   DEFAULT_LEVEL,
@@ -18,6 +19,7 @@ import {
 } from "../shared/protocol.ts";
 import { t } from "../shared/i18n.ts";
 import type { Playlist, Refrain, Song } from "./catalog.ts";
+import { findAwards, type PlayedRound } from "./awards.ts";
 import { scoreRound, verdict, type Entry } from "./scoring.ts";
 
 export const TIMING = {
@@ -29,6 +31,8 @@ export const TIMING = {
   /** so lange zählt ein getrennter Spieler noch als "gibt noch ab" */
   reconnectGrace: 10_000,
   hostGrace: 30_000,
+  /** In der Pause darf das Handy des Hosts länger schlafen, bevor ein anderer übernimmt. */
+  pausedHostGrace: 10 * 60_000,
   lobbyGrace: 60_000,
 };
 export const DEFAULT_MAX_PLAYERS = 12;
@@ -118,6 +122,8 @@ export class Room {
   readonly code: string;
   readonly players = new Map<string, Player>();
   readonly screens = new Map<string, Screen>();
+  /** Nur in der Auflösung */
+  paused = false;
   phase: Phase = "lobby";
   hostId = "";
   settings: Settings;
@@ -127,6 +133,8 @@ export class Room {
   private available = 0;
   private round: Round | null = null;
   private used = new Set<string>();
+  private played: PlayedRound[] = [];
+  private awards: Award[] = [];
   private replacements = 0;
   private counter = 0;
   private timer: NodeJS.Timeout | undefined;
@@ -146,6 +154,7 @@ export class Room {
       audio: "all",
       scoring: "speed",
       start: "random",
+      awards: false,
     };
     this.available = this.pool().length;
   }
@@ -220,7 +229,7 @@ export class Room {
     const now = this.hooks.now();
     const offline = (p: Player, ms: number) => !p.connected && now - p.offlineSince >= ms;
     const host = this.players.get(this.hostId);
-    if (host && offline(host, TIMING.hostGrace) && [...this.players.values()].some((p) => p.connected)) {
+    if (host && offline(host, this.paused ? TIMING.pausedHostGrace : TIMING.hostGrace) && [...this.players.values()].some((p) => p.connected)) {
       this.transferHost();
       this.hooks.changed();
     }
@@ -270,6 +279,7 @@ export class Room {
     if (left < this.settings.rounds)
       throw new GameError(t("Nur noch {left} ungespielte Songs. Wähle mehr Listen, Jahrzehnte oder Schwierigkeiten oder weniger Runden.", { left }));
     this.replacements = 0;
+    this.played = [];
     this.beginRound(1);
   }
 
@@ -281,6 +291,7 @@ export class Room {
 
   private toLobby(): void {
     clearTimeout(this.timer);
+    this.paused = false;
     this.round = null;
     this.phase = "lobby";
     this.available = this.pool().length;
@@ -516,12 +527,26 @@ export class Room {
     return { right, wrong: (votes?.size ?? 0) - right, mine: votes?.get(viewerId) ?? null };
   }
 
+  /** Der Host macht Pause. Sie endet mit der nächsten Runde. */
+  pause(hostId: string): void {
+    this.require("reveal", hostId);
+    this.paused = true;
+    this.hooks.notice(t("Pause! Der Host startet danach die nächste Runde."));
+    this.hooks.changed();
+  }
+
   next(hostId: string): void {
     this.require("reveal", hostId);
-    const { number } = this.round!;
+    this.paused = false;
+    const { number, song, entries, points } = this.round!;
+    this.played.push({ solution: song, entries, points: new Map([...points].map(([id, p]) => [id, sum(p)])) });
     if (number < this.settings.rounds) this.beginRound(number + 1);
     else {
       this.phase = "finished";
+      const { fields, answerTime } = this.settings;
+      const winners = this.settings.awards ? findAwards(this.played, [...this.players.keys()], fields, answerTime) : [];
+      // Namen statt Kennungen: Wer danach geht, behält seine Auszeichnung.
+      this.awards = winners.map(({ kind, playerIds, value }) => ({ kind, value, names: playerIds.map((id) => this.players.get(id)!.name) }));
       this.hooks.changed();
     }
   }
@@ -550,6 +575,8 @@ export class Room {
       phase,
       you: playerId,
       hostId: this.hostId,
+      paused: this.paused,
+      awards: phase === "finished" ? this.awards : [],
       soundIds: this.soundIds,
       screens,
       settings: this.settings,

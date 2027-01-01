@@ -2,6 +2,7 @@ import QRCode from "qrcode";
 import { io } from "socket.io-client";
 import { setLanguage, t, type Language } from "../shared/i18n.ts";
 import {
+  type AwardKind,
   DECADES,
   FIELDS,
   LEVELS,
@@ -20,7 +21,6 @@ import { MixedProvider } from "./audio/mixed.ts";
 import { Playback } from "./playback.ts";
 import { Clock } from "./sync.ts";
 
-declare const __SOURCE_URL__: string;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const input = (id: string) => $<HTMLInputElement>(id);
@@ -151,7 +151,7 @@ socket.on("disconnect", (reason) => {
 });
 socket.on("state", (next: RoomState) => {
   state = next;
-  playback.update(["lobby", "finished"].includes(next.phase) ? null : next.round, {
+  playback.update(next.paused || ["lobby", "finished"].includes(next.phase) ? null : next.round, {
     audio: hasAudio(next, next.you),
     reveal: next.phase === "reveal",
   });
@@ -345,6 +345,7 @@ $("settings").addEventListener("change", async () => {
     audio: $<HTMLSelectElement>("audio").value as Settings["audio"],
     scoring: $<HTMLSelectElement>("scoring").value as Settings["scoring"],
     start: $<HTMLSelectElement>("song-start").value as Settings["start"],
+    awards: input("awards-on").checked,
   };
   if (!settings.lists.length) toast(t("Wähle mindestens eine Songliste."));
   else if (!settings.decades.length) toast(t("Wähle mindestens ein Jahrzehnt."));
@@ -374,6 +375,7 @@ $("skip-wait").addEventListener("click", () => void request("skipWait"));
 $("abort").addEventListener("click", () => {
   if (confirm(t("Runde abbrechen? Alle kommen zurück in die Lobby, die Punkte verfallen."))) void request("abort");
 });
+$("pause").addEventListener("click", () => void request("pause"));
 $("next").addEventListener("click", () => void request("next"));
 $("again").addEventListener("click", () => void request("again"));
 $("leave").addEventListener("click", async () => {
@@ -436,12 +438,12 @@ function render(): void {
   $("unlock").hidden = phase === "lobby" || phase === "finished" || !audio || (playback.unlocked && !playback.blocked);
   $("volume-row").hidden = !audio;
   $("stage").style.setProperty("--start", String(round?.startShare ?? 0));
-  const artwork = phase === "reveal" ? state.reveal!.cover : null;
-  $("stage").classList.toggle("video", audio || (phase === "reveal" && (round!.videoId !== null || artwork !== null)));
+  const artwork = phase === "reveal" && !state.paused ? state.reveal!.cover : null;
+  $("stage").classList.toggle("video", !state.paused && (audio || (phase === "reveal" && (round!.videoId !== null || artwork !== null))));
   $("artwork").hidden = !artwork;
   if (artwork && $<HTMLImageElement>("artwork").src !== artwork) $<HTMLImageElement>("artwork").src = artwork;
   // Auch in der Auflösung läuft die Musik weiter.
-  $("stage").classList.toggle("playing", phase === "playing" || phase === "reveal");
+  $("stage").classList.toggle("playing", phase === "playing" || (phase === "reveal" && !state.paused));
   // Solange verdeckt, darf auch ein Screenreader den Videotitel nicht vorlesen.
   $("player").inert = phase !== "reveal";
   $("player").ariaHidden = String(phase !== "reveal");
@@ -469,11 +471,32 @@ function render(): void {
         return item;
       }),
     );
+    $("awards").replaceChildren(
+      ...state.awards.map(({ kind, names, value }) => {
+        const [icon, name, detail] = AWARDS[kind];
+        const item = el("li");
+        const text = el("div");
+        text.append(el("strong", name), el("span", names.join(", ")), el("small", detail(value)));
+        const badge = el("span", icon, "icon");
+        badge.ariaHidden = "true";
+        item.append(badge, text);
+        return item;
+      }),
+    );
     $("again").hidden = !isHost;
     $("finished-hint").textContent = isHost ? "" : t("Der Host kann eine neue Partie starten.");
   }
 }
 
+const decimal = (n: number) => n.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 1 });
+const AWARDS: Record<AwardKind, [icon: string, name: string, detail: (value: number) => string]> = {
+  fastest: ["⚡", t("Schnellste Finger"), (n) => t("im Schnitt {n} s bis zur richtigen Antwort", { n: decimal(n) })],
+  years: ["🕰️", t("Zeitmaschine"), (n) => t(n === 1 ? "im Schnitt {n} Jahr daneben" : "im Schnitt {n} Jahre daneben", { n: decimal(n) })],
+  titles: ["🎵", t("Titelheld"), (n) => t("{n} richtige Titel", { n })],
+  artists: ["🎤", t("Künstlerkenner"), (n) => t("{n} richtige Interpreten", { n })],
+  close: ["🎯", t("Knapp daneben"), (n) => t("{n}-mal nur ein Jahr daneben", { n })],
+  comeback: ["🚀", t("Aufholjagd"), (n) => t(n === 1 ? "{n} Platz gutgemacht" : "{n} Plätze gutgemacht", { n })],
+};
 const points = (n: number) => t(n === 1 ? "{n} Punkt" : "{n} Punkte", { n });
 
 function renderLobby(isHost: boolean, audio: boolean): void {
@@ -529,6 +552,7 @@ function renderLobby(isHost: boolean, audio: boolean): void {
   set("audio", settings.audio);
   set("scoring", settings.scoring);
   set("song-start", settings.start);
+  input("awards-on").checked = settings.awards;
   for (const box of $("fields").querySelectorAll("input")) box.checked = settings.fields.includes(box.value as Field);
   for (const box of $("decades").querySelectorAll("input")) box.checked = settings.decades.includes(Number(box.value) as Decade);
   for (const box of $("levels").querySelectorAll("input")) box.checked = settings.levels.includes(Number(box.value) as Level);
@@ -647,6 +671,8 @@ function renderReveal(isHost: boolean): void {
   }
   for (const update of updateAnswers) update();
   $("next").hidden = !isHost;
+  $("next").classList.toggle("play", state!.paused);
+  $("pause").hidden = !isHost || state!.paused;
   $("next").textContent = round!.number < settings.rounds ? t("Nächste Runde") : t("Zur Siegerehrung");
   $("reveal-hint").textContent = [
     t("Stimmt mit ✓ und ✗ über die Antworten der anderen ab. Die Mehrheit entscheidet, bei Gleichstand der Host."),
@@ -662,7 +688,8 @@ setInterval(() => {
   const phase = state?.phase;
   let text = "";
   let share = 0;
-  if (phase === "loading") text = t("Song wird geladen …");
+  if (state?.paused) text = t("Pause");
+  else if (phase === "loading") text = t("Song wird geladen …");
   else if (phase === "countdown") text = String(Math.max(1, Math.ceil((round!.startAt! - clock.now()) / 1000)));
   else if (phase === "playing") {
     const left = Math.max(0, round!.endsAt! - clock.now());
@@ -671,6 +698,7 @@ setInterval(() => {
   }
   if ($("clock").textContent !== text) $("clock").textContent = text;
   $("clock").classList.toggle("text", phase === "loading");
+  $("clock").classList.toggle("paused", state?.paused === true);
   $("time-bar").querySelector<HTMLElement>(":scope > *")!.style.width = `${share * 100}%`;
   if (debug) {
     const { drift } = playback;
@@ -698,5 +726,4 @@ viewport?.addEventListener("resize", checkKeyboard);
 window.addEventListener("orientationchange", () => (tallest = 0));
 if (viewport) checkKeyboard();
 
-$<HTMLAnchorElement>("source").href = __SOURCE_URL__;
 render();

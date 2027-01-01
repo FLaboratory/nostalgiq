@@ -22,9 +22,8 @@
   },
   "scripts": {
     "lists": "node lists.mjs",
-    "dev": "npm run source && node --watch server/index.ts",
-    "source": "tar -czf client/public/quellcode.tgz --exclude=quellcode.tgz shared server client data lists.json lists.mjs package.json package-lock.json tsconfig.json vite.config.ts Dockerfile compose.yaml .dockerignore README.md LICENSE",
-    "build": "npm run source && vite build",
+    "dev": "node --watch server/index.ts",
+    "build": "vite build",
     "start": "node server/index.ts --production",
     "typecheck": "tsc -p ."
   }

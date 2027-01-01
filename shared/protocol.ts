@@ -45,6 +45,17 @@ export interface Settings {
   scoring: "speed" | "best" | "all";
   /** Startstelle: zufällig, fest nach 50 s oder am ersten Refrain */
   start: "random" | "fixed" | "chorus";
+  /** Auszeichnungen bei der Siegerehrung */
+  awards: boolean;
+}
+
+/** Schnellste Finger, Zeitmaschine, Titelheld, Künstlerkenner, Knapp daneben, Aufholjagd */
+export type AwardKind = "fastest" | "years" | "titles" | "artists" | "close" | "comeback";
+export interface Award {
+  kind: AwardKind;
+  names: string[];
+  /** Sekunden, Jahre, Anzahl oder gewonnene Plätze */
+  value: number;
 }
 
 export interface PublicPlayer {
@@ -92,6 +103,10 @@ export interface RoomState {
   phase: Phase;
   you: string;
   hostId: string;
+  /** Pause nach einer Runde: Die Musik ist aus, bis der Host die nächste startet. */
+  paused: boolean;
+  /** Nur bei der Siegerehrung und wenn eingeschaltet */
+  awards: Award[];
   /** Geräte, die den Ton ausgeben, wenn audio nicht "all" ist */
   soundIds: string[];
   /** Verbundene Fernseher. Sie zeigen das Spiel an, spielen aber nicht mit. */
