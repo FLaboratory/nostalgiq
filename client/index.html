@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="theme-color" content="#1b1326" />
+    <title>NostalgIQ</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/app.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body data-view="home">
+    <p id="offline" class="bar" role="status" hidden>Verbindung unterbrochen, verbinde neu …</p>
+
+    <header id="room-head">
+      <strong id="room-code"></strong>
+      <span id="round-label"></span>
+      <button id="leave" class="plain" type="button">Verlassen</button>
+    </header>
+
+    <ul id="scores" aria-label="Punktestand"></ul>
+
+    <!-- Der Player bleibt immer an dieser Stelle: ein verschobenes iframe würde neu laden. -->
+    <div id="stage">
+      <div id="player"></div>
+      <img id="artwork" alt="" hidden />
+      <div id="cover">
+        <div class="disc record" aria-hidden="true"></div>
+        <svg class="tonearm" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="112" cy="8" r="8" fill="#2d2040" stroke="#4b3a63" stroke-width="1.5" />
+          <g>
+            <path d="M112 -1 V54 l-3 7" fill="none" stroke="#d9cfe6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            <rect x="108" y="-5" width="8" height="8" rx="1.5" fill="#8d7ca6" />
+            <rect x="105.5" y="58" width="6" height="9" rx="1.2" transform="rotate(22 108.5 62)" fill="#d9cfe6" />
+            <circle cx="112" cy="8" r="3.6" fill="#8d7ca6" />
+          </g>
+        </svg>
+        <strong id="clock" role="timer"></strong>
+        <div id="time-bar"><div></div></div>
+      </div>
+    </div>
+
+    <button id="unlock" class="big" type="button" hidden>Ton einschalten</button>
+
+    <main>
+      <section data-for="home">
+        <div class="disc" aria-hidden="true"></div>
+        <h1 aria-label="NostalgIQ">Nostalg<b>IQ</b> <span>Musikquiz</span></h1>
+        <p class="lead">Alle hören denselben Song. Wer erkennt ihn zuerst?</p>
+        <form id="home-form">
+          <label id="name-row">Dein Name <input id="name" maxlength="20" required autocomplete="nickname" /></label>
+          <label>Raumcode <input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="nur zum Beitreten" /></label>
+          <label id="host-password-row" hidden>Host-Passwort <input id="host-password" type="password" maxlength="200" autocomplete="current-password" /></label>
+          <button id="join" class="big" type="submit">Raum erstellen</button>
+        </form>
+        <button id="install" class="plain" type="button" hidden>Als App installieren</button>
+      </section>
+
+      <section data-for="lobby">
+        <div id="invite">
+          <canvas id="qr" role="img" aria-label="QR-Code zum Beitreten"></canvas>
+          <div>
+            <p>Mitspieler scannen den Code oder öffnen den Link:</p>
+            <input id="link" readonly aria-label="Link zum Raum" />
+            <button id="copy" type="button">Link kopieren</button>
+          </div>
+        </div>
+        <p id="address-hint" class="hint" role="status" hidden></p>
+        <ul id="lobby-players" aria-label="Spieler"></ul>
+        <div class="actions">
+          <button id="ready" class="big" type="button">Bereit</button>
+          <button id="start" class="big" type="button">Spiel starten</button>
+        </div>
+        <p id="lobby-hint" class="hint"></p>
+        <p id="tv-hint" class="hint"></p>
+        <form id="settings">
+          <fieldset id="settings-fields">
+            <legend>Einstellungen</legend>
+            <div class="pair">
+              <label>Runden <input id="rounds" type="number" min="1" max="50" inputmode="numeric" /></label>
+              <label>Antwortzeit (s) <input id="answer-time" type="number" min="10" max="120" inputmode="numeric" /></label>
+            </div>
+            <div class="checks" id="fields" role="group" aria-label="Abgefragte Felder">
+              <label><input type="checkbox" value="title" /> Titel</label>
+              <label><input type="checkbox" value="artist" /> Interpret</label>
+              <label><input type="checkbox" value="year" /> Jahr</label>
+            </div>
+            <label>Ton
+              <select id="audio">
+                <option value="all">Alle Geräte</option>
+                <option value="tvs">Nur Fernseher, sonst Host</option>
+                <option value="host">Nur ein Gerät: erster Fernseher oder Host</option>
+              </select>
+            </label>
+            <label>Wertung
+              <select id="scoring">
+                <option value="speed">Tempo: schneller bringt mehr Punkte</option>
+                <option value="best">Nur der Beste punktet</option>
+                <option value="all">Alle richtigen Antworten punkten</option>
+              </select>
+            </label>
+            <label>Startstelle im Song
+              <select id="song-start">
+                <option value="random">Zufällig</option>
+                <option value="fixed">Fest nach 50 Sekunden</option>
+                <option value="chorus">Refrain, wenn bekannt</option>
+              </select>
+            </label>
+            <strong>Jahrzehnte</strong>
+            <div class="checks" id="decades" role="group" aria-label="Jahrzehnte">
+              <label><input type="checkbox" value="1950" /> bis 1959</label>
+              <label><input type="checkbox" value="1960" /> 60er</label>
+              <label><input type="checkbox" value="1970" /> 70er</label>
+              <label><input type="checkbox" value="1980" /> 80er</label>
+              <label><input type="checkbox" value="1990" /> 90er</label>
+              <label><input type="checkbox" value="2000" /> 2000er</label>
+              <label><input type="checkbox" value="2010" /> 2010er</label>
+              <label><input type="checkbox" value="2020" /> 2020er</label>
+            </div>
+            <strong>Schwierigkeit</strong>
+            <div class="checks" id="levels" role="group" aria-label="Schwierigkeit">
+              <label><input type="checkbox" value="1" /> Kennt doch jeder</label>
+              <label><input type="checkbox" value="2" /> Liebhaber</label>
+              <label><input type="checkbox" value="3" /> Genre-Kenner</label>
+            </div>
+            <strong>Songlisten</strong>
+            <div id="lists" role="group" aria-label="Songlisten"></div>
+            <p id="available" class="hint" role="status"></p>
+          </fieldset>
+        </form>
+      </section>
+
+      <section data-for="game">
+        <form id="answer" autocomplete="off">
+          <label data-field="title"><span>Titel</span>
+            <input id="a-title" maxlength="100" enterkeyhint="next" autocorrect="off" autocapitalize="off" spellcheck="false" /></label>
+          <label data-field="artist"><span>Interpret</span>
+            <input id="a-artist" maxlength="100" enterkeyhint="next" autocorrect="off" autocapitalize="off" spellcheck="false" /></label>
+          <label data-field="year"><span>Jahr</span>
+            <input id="a-year" maxlength="4" enterkeyhint="send" inputmode="numeric" /></label>
+          <button id="submit" class="big" type="submit">Abgeben</button>
+        </form>
+        <p id="game-hint" class="hint" role="status"></p>
+        <button id="skip-wait" class="big quiet" type="button" hidden>Ohne Warten starten</button>
+      </section>
+
+      <section data-for="reveal">
+        <h2 id="solution"></h2>
+        <ul id="answers" aria-label="Antworten"></ul>
+        <p id="reveal-hint" class="hint"></p>
+        <button id="next" class="big" type="button"></button>
+      </section>
+
+      <button id="abort" class="plain" type="button" hidden>Runde abbrechen</button>
+
+      <section data-for="finished">
+        <h2>Siegerehrung</h2>
+        <ol id="ranking"></ol>
+        <button id="again" class="big" type="button">Nochmal spielen</button>
+        <p id="finished-hint" class="hint"></p>
+      </section>
+    </main>
+
+    <label id="volume-row">Lautstärke <input id="volume" type="range" min="0" max="100" value="80" /></label>
+
+    <footer>
+      <a id="source" download>Quellcode</a>, nur für
+      <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" rel="noopener" target="_blank">nicht kommerzielle Nutzung</a>
+      <a id="licences" href="/lizenzen.txt" rel="noopener" target="_blank">Lizenzen</a>
+    </footer>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+    <pre id="debug" hidden></pre>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>

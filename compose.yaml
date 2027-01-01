@@ -1,0 +1,30 @@
+# Daneben eine Datei .env anlegen: HOST_PASSWORD='ein langes Passwort'
+# Starten und aktualisieren: docker compose up -d
+services:
+  nostalgiq:
+    image: ghcr.io/flaboratory/nostalgiq:latest
+    pull_policy: always
+    ports:
+      # Nur auf dem Server selbst erreichbar. Von außen geht es über den eigenen Reverse Proxy.
+      - "127.0.0.1:${PORT:-3000}:3000"
+    environment:
+      # Nur wer es kennt, darf Räume erstellen. Mitspieler brauchen es nicht.
+      HOST_PASSWORD: ${HOST_PASSWORD:?in der Datei .env setzen}
+      # Zugänge für weitere Personen, die eigene Räume erstellen dürfen: HOST_USERS='Anna:Passwort,Ben:Passwort'
+      HOST_USERS: ${HOST_USERS:-}
+      # Der Proxy setzt X-Forwarded-For
+      TRUST_PROXY: "1"
+      # Sprache des Spiels: de oder en
+      GAME_LANGUAGE: ${GAME_LANGUAGE:-de}
+      # Spieler je Raum, 1 bis 100
+      MAX_PLAYERS: ${MAX_PLAYERS:-12}
+      # 1 lässt Songs zu, die in der Liste als indiziert markiert sind. Nur für Runden ausschließlich mit Erwachsenen.
+      ALLOW_INDEXED: ${ALLOW_INDEXED:-}
+      # Eigene Playlisten von einem Musikserver, siehe README: Alle Mitspieler bekommen Zugang zu ihm.
+      SUBSONIC_URL: ${SUBSONIC_URL:-}
+      SUBSONIC_USER: ${SUBSONIC_USER:-}
+      SUBSONIC_PASSWORD: ${SUBSONIC_PASSWORD:-}
+      YEAR_LOOKUP: ${YEAR_LOOKUP:-}
+      YEAR_LOOKUP_CONTACT: ${YEAR_LOOKUP_CONTACT:-}
+    restart: unless-stopped
+    init: true

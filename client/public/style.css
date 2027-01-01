@@ -1,0 +1,231 @@
+:root {
+  --bg: #1b1326;
+  --panel: #281d38;
+  --line: #4a3a60;
+  --text: #fbf3e8;
+  --muted: #b9a9cb;
+  --hot: linear-gradient(90deg, #0a7f73, #4a5fd9);
+  --accent: #2bc4b3;
+  --good: #7ddf9a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body {
+  min-height: 100dvh;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) 1rem env(safe-area-inset-bottom);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background: var(--bg);
+  color: var(--text);
+  font: 1rem/1.4 system-ui, "Segoe UI", sans-serif;
+}
+main { flex: 1; }
+section { display: grid; gap: 1rem; }
+h1 { font-size: 2.2rem; line-height: 1.05; text-align: center; }
+h1 b { color: var(--accent); }
+h1 span { display: block; margin-top: 0.4rem; font-size: 1.1rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted); }
+h2 { font-size: 1.4rem; text-align: center; overflow-wrap: anywhere; }
+ul, ol { list-style: none; padding: 0; }
+a { color: #7fd8cd; }
+.lead, .hint { text-align: center; color: var(--muted); }
+.hint:empty { display: none; }
+
+/* Welche Teile zu welcher Ansicht gehören */
+section[data-for] { display: none; }
+[data-view="home"] [data-for="home"],
+[data-view="lobby"] [data-for="lobby"],
+[data-view="game"] [data-for="game"],
+[data-view="reveal"] [data-for="reveal"],
+[data-view="finished"] [data-for="finished"] { display: grid; }
+[data-view="home"] :is(#room-head, #scores, #stage, #volume-row),
+[data-view="lobby"] :is(#scores, #volume-row),
+[data-view="finished"] #scores { display: none; }
+
+/* Bedienelemente */
+input, select, button { font: inherit; color: inherit; border-radius: 0.6rem; }
+input:not([type="checkbox"], [type="range"]), select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  background: #120c1b;
+  border: 1px solid var(--line);
+}
+input:disabled, select:disabled { opacity: 0.65; }
+input[type="checkbox"] { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); flex: none; }
+button { padding: 0.6rem 1rem; background: var(--panel); border: 1px solid var(--line); cursor: pointer; }
+button:disabled { opacity: 0.5; cursor: default; }
+button.big { width: 100%; padding: 0.8rem; border: 0; font-weight: 700; font-size: 1.1rem; background: var(--hot); }
+button.big.quiet { background: var(--panel); border: 1px solid var(--line); }
+button.plain { background: none; border: 0; color: var(--muted); padding: 0.4rem; }
+:focus-visible { outline: 3px solid #a8ece4; outline-offset: 2px; }
+form { display: grid; gap: 0.75rem; }
+fieldset { border: 1px solid var(--line); border-radius: 0.8rem; padding: 1rem; display: grid; gap: 0.8rem; min-width: 0; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.checks { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; }
+.checks label, #lists label { display: flex; align-items: center; gap: 0.6rem; }
+/* Ohne eigenes Scrollfeld: Dort war nicht zu erkennen, dass noch Listen folgen. */
+#lists { display: grid; gap: 0.6rem; }
+#settings strong { margin-bottom: -0.3rem; }
+#lists small { color: var(--muted); margin-left: auto; }
+#lists .empty { opacity: 0.45; }
+.actions { display: grid; gap: 0.6rem; }
+#abort { display: block; margin: 0.75rem auto 0; }
+
+.bar { background: #7a2740; text-align: center; padding: 0.4rem; border-radius: 0.5rem; position: sticky; top: 0; z-index: 5; }
+#room-head { display: flex; align-items: center; gap: 0.75rem; padding-top: 0.5rem; }
+#room-code { letter-spacing: 0.15em; }
+#round-label { flex: 1; color: var(--muted); }
+
+/* Startseite */
+.disc {
+  width: 9rem;
+  aspect-ratio: 1;
+  margin: 1.5rem auto 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--bg) 0 5%, #4a5fd9 6% 18%, var(--accent) 19% 32%, transparent 33%),
+    repeating-radial-gradient(circle, #0c0812 0 3px, #2b2039 4px 5px);
+  box-shadow: 0 0 3rem #4a5fd955;
+}
+
+/* Lobby */
+#invite { display: flex; gap: 1rem; align-items: center; background: var(--panel); border-radius: 0.8rem; padding: 0.8rem; }
+#invite > div { display: grid; gap: 0.5rem; min-width: 0; flex: 1; }
+#qr { width: 8rem !important; height: 8rem !important; border-radius: 0.5rem; background: #fff; }
+#lobby-players { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+#lobby-players li { background: var(--panel); border: 1px solid var(--line); border-radius: 2rem; padding: 0.35rem 0.9rem; overflow-wrap: anywhere; }
+#lobby-players li.ok { border-color: var(--good); }
+.off { opacity: 0.45; }
+
+/* Runde */
+#scores { display: flex; gap: 0.4rem; overflow-x: auto; flex: none; }
+#scores li { background: var(--panel); border: 2px solid transparent; border-radius: 0.6rem; padding: 0.2rem 0.6rem; white-space: nowrap; font-size: 0.9rem; }
+#scores li.ok { border-color: var(--good); }
+/* Beim Raten und in der Auflösung gleich groß: erst dreht sich die Platte, dann erscheint an ihrer Stelle das Video. */
+#stage { position: relative; aspect-ratio: 16 / 9; max-height: 45dvh; border-radius: 0.8rem; overflow: hidden; background: #000; flex: none; }
+/* YouTube verlangt mindestens 200 x 200 Pixel, der Rest wird abgeschnitten. */
+#player { position: absolute; inset: 0 0 auto; aspect-ratio: 16 / 9; min-height: 200px; pointer-events: none; }
+#player iframe { width: 100%; height: 100%; border: 0; display: block; }
+#artwork { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #120c1b; }
+#cover { position: absolute; inset: 0; display: grid; grid-template: 100% / 100%; place-items: center; background: linear-gradient(135deg, #2d2040, #120c1b); }
+#cover > :is(.record, .tonearm, #clock) { grid-area: 1 / 1; }
+#clock { font-size: 1.6rem; font-variant-numeric: tabular-nums; z-index: 1; }
+#clock.text { font-size: 1rem; align-self: end; margin-bottom: 0.9rem; padding: 0.15rem 0.8rem; border-radius: 1rem; background: #120c1bcc; }
+.record {
+  width: auto;
+  height: 88%;
+  margin: 0;
+  /* Ein zweifarbiges Etikett und ein Lichtreflex, damit man die Drehung sieht. In der Mitte ist Platz für die Zeit. */
+  background:
+    radial-gradient(circle, var(--bg) 0 17.5%, transparent 18%),
+    radial-gradient(circle, transparent 0 24%, #0c0812 24.5% 25%, transparent 25.5%),
+    conic-gradient(#ffffff00 0 8%, #ffffff1f 14%, #ffffff00 20% 58%, #ffffff1f 64%, #ffffff00 70%),
+    radial-gradient(circle, transparent 0 24.5%, #0c0812 25% 25.5%, transparent 26%),
+    repeating-radial-gradient(circle, transparent 0 3px, #ffffff0a 4px 5px),
+    radial-gradient(circle, transparent 0 24.5%, #14101c 25%),
+    conic-gradient(var(--accent) 0 50%, #4a5fd9 50%);
+  animation: spin 1.8s linear infinite paused;
+}
+.playing .record { animation-play-state: running; }
+@keyframes spin { to { rotate: 1turn; } }
+/* Der Tonarm ruht neben der Platte, setzt mit der Musik auf und bleibt dort liegen: außen beim Songanfang, weiter innen je später die Startstelle (--start). */
+.tonearm { height: 88%; aspect-ratio: 1; overflow: visible; z-index: 1; }
+.tonearm g { transform-origin: 112px 8px; transition: rotate 1s ease-in-out; }
+.playing .tonearm g { rotate: calc(21deg + 18deg * var(--start, 0)); }
+/* Wer Animationen abgeschaltet hat (in Windows die Animationseffekte), sieht die Platte nur langsam und den Arm ohne Schwenk. */
+@media (prefers-reduced-motion: reduce) {
+  .record { animation-duration: 7s; }
+  .tonearm g { transition: none; }
+}
+[data-view="lobby"] #stage { height: 3rem; aspect-ratio: auto; }
+[data-view="lobby"] :is(.record, .tonearm) { display: none; }
+[data-view="reveal"] #stage.video #cover { display: none; }
+[data-view="finished"] #stage { height: 0; aspect-ratio: auto; }
+#time-bar { position: absolute; inset: auto 0 0; height: 0.4rem; }
+#time-bar div { height: 100%; width: 0; background: var(--hot); }
+#answer label { display: grid; grid-template-columns: 5.5rem 1fr; align-items: center; }
+#volume-row { display: flex; align-items: center; gap: 0.8rem; color: var(--muted); font-size: 0.9rem; }
+#volume { flex: 1; accent-color: var(--accent); }
+
+/* Bildschirmtastatur offen: nur Restzeit und Eingabe zeigen */
+.keyboard[data-view="game"] :is(#room-head, #abort, #volume-row, footer) { display: none; }
+.keyboard[data-view="game"] { gap: 0.4rem; min-height: 0; }
+.keyboard[data-view="game"] #stage { height: 2.4rem; aspect-ratio: auto; }
+.keyboard[data-view="game"] :is(.record, .tonearm) { display: none; }
+.keyboard[data-view="game"] #clock { font-size: 1.3rem; }
+.keyboard[data-view="game"] #answer { gap: 0.35rem; }
+.keyboard[data-view="game"] #answer :is(input, button) { padding-block: 0.4rem; }
+
+/* Auflösung */
+#answers { display: grid; gap: 0.6rem; }
+#answers li { background: var(--panel); border-radius: 0.8rem; padding: 0.6rem 0.8rem; display: grid; gap: 0.3rem; }
+#answers header { display: flex; justify-content: space-between; font-weight: 700; }
+#answers div { display: flex; gap: 0.5rem; align-items: center; }
+#answers div > span:first-child { width: 4.5rem; flex: none; color: var(--muted); font-size: 0.9rem; }
+#answers div > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.points { min-width: 2.6rem; text-align: center; padding: 0.25rem 0.5rem; border-radius: 0.5rem; background: #120c1b; color: var(--muted); }
+#answers small { display: block; color: var(--muted); font-size: 0.8rem; }
+#answers .right { color: var(--good); }
+#answers .wrong { color: var(--muted); text-decoration: line-through; }
+.votes { display: flex; gap: 0.3rem; flex: none; }
+.vote { min-width: 2.75rem; height: 2.75rem; padding: 0 0.4rem; }
+#answers .vote { text-decoration: none; color: var(--muted); }
+#answers .vote.right[aria-pressed="true"] { border-color: var(--good); color: var(--good); }
+#answers .vote.wrong[aria-pressed="true"] { border-color: #ff8f8f; color: #ff8f8f; }
+.points.won { background: var(--good); color: #10301b; font-weight: 700; }
+
+#ranking { display: grid; gap: 0.6rem; }
+#ranking li { display: flex; gap: 0.8rem; align-items: center; background: var(--panel); border-radius: 0.8rem; padding: 0.8rem 1rem; font-size: 1.1rem; }
+#ranking li.first { background: var(--hot); font-weight: 700; font-size: 1.4rem; }
+#ranking span:nth-child(2) { flex: 1; overflow-wrap: anywhere; }
+
+footer { text-align: center; font-size: 0.8rem; color: var(--muted); padding-bottom: 0.75rem; }
+#licences { margin-left: 0.8rem; }
+#toast { position: fixed; left: 1rem; right: 1rem; bottom: 1.5rem; margin: auto; max-width: 30rem; padding: 0.7rem 1rem; border-radius: 0.7rem; background: var(--text); color: var(--bg); text-align: center; z-index: 10; }
+#toast:empty { display: none; }
+#debug { position: fixed; right: 0; top: 0; padding: 0.4rem; font: 11px/1.3 monospace; background: #000c; color: #8f8; pointer-events: none; z-index: 9; }
+
+@media (min-width: 60rem) {
+  body { max-width: 44rem; }
+  #lists { grid-template-columns: 1fr 1fr; }
+}
+
+/* Anzeige auf dem Fernseher (/tv): alles groß, nichts zum Bedienen */
+.tv { font-size: clamp(16px, 2.6vmin, 48px); }
+.tv body { max-width: none; padding: 2vmin 4vw; }
+.tv :is(#install, #leave, #abort, #volume-row, footer, .actions, #settings, #answer, #game-hint, #reveal-hint, #next, #again, #finished-hint, #copy, #address-hint, .votes) { display: none; }
+.tv [data-for="home"] { max-width: 24rem; margin: 0 auto; }
+.tv #room-head { justify-content: center; font-size: 1.4rem; }
+.tv #room-code { font-size: 1.8rem; }
+.tv #round-label { flex: none; }
+.tv #scores { justify-content: center; flex-wrap: wrap; gap: 0.6rem; overflow: visible; }
+.tv #scores li { font-size: 1.3rem; padding: 0.3rem 0.9rem; }
+.tv body[data-view="lobby"] #stage { display: none; }
+.tv #invite { justify-content: center; gap: 3rem; padding: 2rem; }
+.tv #invite > div { flex: none; width: 24rem; font-size: 1.4rem; }
+.tv #qr { width: 46vh !important; height: 46vh !important; }
+.tv #link { font-size: 1.2rem; border: 0; background: none; padding: 0; }
+.tv #lobby-players { justify-content: center; font-size: 1.4rem; }
+.tv body[data-view="game"] #stage { height: 68vh; max-height: none; aspect-ratio: auto; }
+.tv #clock { font-size: 9vh; line-height: 1; }
+.tv #clock.text { font-size: 2rem; margin-bottom: 2rem; }
+.tv #time-bar { height: 1rem; }
+/* Auflösung: links Video und Lösung, rechts die Antworten in Kurzform. Scrollen geht am Fernseher nicht. */
+.tv body[data-view="reveal"] { display: grid; grid-template: auto auto auto 1fr / 1fr 1fr; gap: 1rem 2rem; height: 100dvh; min-height: 0; overflow: hidden; }
+.tv body[data-view="reveal"] :is(#room-head, #scores) { grid-column: 1 / -1; }
+.tv body[data-view="reveal"] #stage { max-height: none; align-self: start; }
+.tv body[data-view="reveal"] #unlock { grid-area: 3 / 1; align-self: end; }
+.tv body[data-view="reveal"] :is(main, [data-for="reveal"]) { display: contents; }
+.tv body[data-view="reveal"] #solution { grid-area: 4 / 1; }
+.tv body[data-view="reveal"] #answers { grid-area: 3 / 2 / 5; align-content: start; }
+.tv #solution { font-size: 2rem; }
+.tv #answers:has(li:nth-child(6)) { grid-template-columns: 1fr 1fr; gap: 0.4rem; font-size: 0.85rem; }
+.tv #answers li { display: flex; flex-wrap: wrap; gap: 0.1rem 1rem; padding: 0.4rem 0.8rem; }
+.tv #answers header { flex: 0 0 100%; }
+.tv #answers div { max-width: 100%; font-size: 0.9rem; }
+.tv #answers :is(small, .points, div > span:first-child) { display: none; }
+.tv #ranking { width: min(40rem, 100%); margin: 0 auto; font-size: 1.4rem; }
