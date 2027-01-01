@@ -62,7 +62,7 @@ Kleine Tippfehler zählen. Ist die Zeit um, gilt das Getippte als abgegeben. In 
 
 26 Listen. Quellen und Stände stehen in [lists.json](lists.json):
 
-- [nostalgIQ_playlists](https://github.com/FLaboratory/nostalgIQ_playlists): eigene Listen, Schwierigkeit, Refrains und Korrekturen, im Image enthalten
+- [NostalgIQ_playlists](https://github.com/FLaboratory/NostalgIQ_playlists): eigene Listen, Schwierigkeit, Refrains und Korrekturen, im Image enthalten
 - [andygruber/songseeker-hitster-playlists](https://github.com/andygruber/songseeker-hitster-playlists): Hitster-Listen, nicht im Image. Der Server lädt sie beim ersten Start von dort
 
 Eigene Korrekturen: Datei nach `/app/overrides.json` einbinden.
