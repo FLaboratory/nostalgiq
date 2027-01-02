@@ -60,7 +60,7 @@ Kleine Tippfehler zählen. Ist die Zeit um, gilt das Getippte als abgegeben. In 
 
 ## Songlisten
 
-26 Listen. Quellen und Stände stehen in [lists.json](lists.json):
+27 Listen. Quellen und Stände stehen in [lists.json](lists.json):
 
 - [NostalgIQ_playlists](https://github.com/FLaboratory/NostalgIQ_playlists): eigene Listen, Schwierigkeit, Refrains und Korrekturen, im Image enthalten
 - [andygruber/songseeker-hitster-playlists](https://github.com/andygruber/songseeker-hitster-playlists): Hitster-Listen, nicht im Image. Der Server lädt sie beim ersten Start von dort

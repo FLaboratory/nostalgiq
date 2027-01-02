@@ -1,7 +1,7 @@
 [
   {
     "repo": "FLaboratory/NostalgIQ_playlists",
-    "commit": "f14233e37ed1665d3ca4909473c70e3ada16365321b4d5f5f12089cbdb48c7d3",
+    "commit": "966425ba5f14f43e322f966d45dfed95a72b237044f7202683248e65f84620ee",
     "lists": {
       "welthits.csv": "Welthits",
       "rock.csv": "Rock",
@@ -9,6 +9,7 @@
       "hiphop-rap.csv": "Hip-Hop & Rap",
       "deutschrap.csv": "Deutschrap",
       "ndw.csv": "NDW",
+      "apres-ski-malle.csv": "Après-Ski & Malle",
       "song-contest.csv": "Song Contest"
     },
     "files": {

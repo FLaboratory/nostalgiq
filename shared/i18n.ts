@@ -195,4 +195,4 @@ export function translatePage(html: string): string {
 }
 
 /** Die Namen der Songlisten sind Daten, nur das Land ist deutsch. */
-export const listName = (name: string): string => (language === "en" ? name.replace(/^Hitster: Deutschland/, "Hitster: Germany").replace(/^Welthits$/, "World hits") : name);
+export const listName = (name: string): string => (language === "en" ? name.replace(/^Hitster: Deutschland/, "Hitster: Germany").replace(/^Welthits$/, "World hits").replace(/^Après-Ski & Malle$/, "Après-ski & Mallorca") : name);
